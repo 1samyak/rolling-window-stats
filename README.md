@@ -1,30 +1,27 @@
-# Rolling Window Stats
+# Rolling window statistics
 
-Fixed-width sliding window sum, mean, minimum and maximum with amortized constant-time monotonic queues.
+Tracking the minimum, maximum and average of the most recent samples does not require scanning the entire window each time. `RollingStats` keeps the running sum and monotonic queues for extrema.
 
-## Use
+## Example
 
-Python 3.10+; no external dependencies. From this directory:
+Python 3.10+, standard library:
 
 ```python
 from rolling_stats import RollingStats
-
-window = RollingStats(3)
-for x in [9, 3, 6, 12]:
-    window.add(x)
-assert (window.mean, window.minimum, window.maximum) == (7, 3, 12)
+latency = RollingStats(3)
+for value in [9, 3, 6, 12]:
+    latency.add(value)
+print(latency.count, latency.total, latency.mean, latency.minimum, latency.maximum)
 ```
 
-## Tests
+```text
+3 21.0 7.0 3.0 12.0
+```
+
+Once the fourth sample arrives, 9 drops out: the active window is `[3, 6, 12]`. Query cost is constant, update cost amortized constant, and memory scales with the count window. During warmup it reports available observations; empty mean and extrema are `None`. This is not a time-based window and floating-point running sums can drift.
 
 ```sh
 python -m unittest -v
 ```
-
-## Design and limitations
-
-Storage is O(window); each observation enters and leaves each deque at most once, yielding amortized O(1) updates and constant-time queries. Outputs use available observations during warmup, not None until the full window fills. Empty extrema and mean are None. The running floating-point sum may accumulate rounding error and extreme inputs can overflow. Window size is a fixed count rather than elapsed time.
-
-## License
 
 MIT.
